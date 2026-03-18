@@ -154,15 +154,15 @@ def run_track(sock, conf):
 
 
 def run_heatmap(sock, conf):
-    model = YOLO("yolov8n.pt")
-    heatmap = Heatmap(model=model, colormap=cv2.COLORMAP_JET)
+    heatmap = Heatmap(model="yolov8n.pt", colormap=cv2.COLORMAP_JET, show=False)
     title = "G1 — Heatmap"
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
     while True:
         frame = next_frame(sock)
         if frame is None:
             continue
-        out = heatmap.generate_heatmap(frame)
+        result = heatmap.process(frame)
+        out = result.plot_im
         add_label(out, "Detection Heatmap")
         cv2.imshow(title, out)
         if should_quit():
@@ -170,24 +170,19 @@ def run_heatmap(sock, conf):
 
 
 def run_count(sock, conf):
-    model = YOLO("yolov8n.pt")
-    # Count line across middle of frame (will adjust after first frame)
-    h, w = 480, 640
-    region = [(0, h // 2), (w, h // 2)]
-    counter = ObjectCounter(model=model, region=region, show=False)
+    counter = None
     title = "G1 — Object Counting"
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
-    first = True
     while True:
         frame = next_frame(sock)
         if frame is None:
             continue
-        if first:
+        if counter is None:
             h, w = frame.shape[:2]
             region = [(0, h // 2), (w, h // 2)]
-            counter = ObjectCounter(model=model, region=region, show=False)
-            first = False
-        out = counter.count(frame)
+            counter = ObjectCounter(model="yolov8n.pt", region=region, show=False)
+        result = counter.process(frame)
+        out = result.plot_im
         add_label(out, "Object Counter")
         cv2.imshow(title, out)
         if should_quit():
@@ -195,25 +190,20 @@ def run_count(sock, conf):
 
 
 def run_speed(sock, conf):
-    model = YOLO("yolov8n.pt")
-    h, w = 480, 640
-    region = [(0, h // 2 - 50), (w, h // 2 - 50),
-              (w, h // 2 + 50), (0, h // 2 + 50)]
-    estimator = SpeedEstimator(model=model, region=region, show=False)
+    estimator = None
     title = "G1 — Speed Estimation"
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
-    first = True
     while True:
         frame = next_frame(sock)
         if frame is None:
             continue
-        if first:
+        if estimator is None:
             h, w = frame.shape[:2]
             region = [(0, h // 2 - 50), (w, h // 2 - 50),
                       (w, h // 2 + 50), (0, h // 2 + 50)]
-            estimator = SpeedEstimator(model=model, region=region, show=False)
-            first = False
-        out = estimator.estimate_speed(frame)
+            estimator = SpeedEstimator(model="yolov8n.pt", region=region, show=False)
+        result = estimator.process(frame)
+        out = result.plot_im
         add_label(out, "Speed Estimation")
         cv2.imshow(title, out)
         if should_quit():
