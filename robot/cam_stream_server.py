@@ -22,12 +22,18 @@ class RealSenseCapture:
     def __init__(self, width=640, height=480, fps=15):
         import pyrealsense2 as rs
         self.rs = rs
+        # Hardware-reset the RealSense first (fixes stale USB state)
+        ctx = rs.context()
+        for dev in ctx.query_devices():
+            print(f"[cam] Resetting {dev.get_info(rs.camera_info.name)}...")
+            dev.hardware_reset()
+        import time; time.sleep(3)
         self.pipeline = rs.pipeline()
         config = rs.config()
         config.enable_stream(rs.stream.color, width, height, rs.format.bgr8, fps)
         self.pipeline.start(config)
         for _ in range(10):
-            self.pipeline.wait_for_frames()
+            self.pipeline.wait_for_frames(timeout_ms=5000)
         print(f"[cam] RealSense pipeline started ({width}x{height} @ {fps}fps)")
 
     def read(self):
